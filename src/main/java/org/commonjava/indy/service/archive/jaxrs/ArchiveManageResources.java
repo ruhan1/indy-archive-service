@@ -47,10 +47,15 @@ import javax.ws.rs.core.Response;
 import javax.ws.rs.core.Response.ResponseBuilder;
 import javax.ws.rs.core.UriInfo;
 import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.Charset;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Optional;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
 import static javax.ws.rs.core.MediaType.APPLICATION_JSON;
 import static javax.ws.rs.core.MediaType.APPLICATION_OCTET_STREAM;
@@ -188,5 +193,36 @@ public class ArchiveManageResources
             return fromResponse( message );
         }
         return Uni.createFrom().item( noContent().build() );
+    }
+
+    @Operation( description = "Create a test archive with timestamp suffix for testing purposes" )
+    @APIResponse( responseCode = "200", description = "Test archive created successfully" )
+    @POST
+    @Path( "test" )
+    @Produces( APPLICATION_JSON )
+    public Uni<Response> createTestArchive( final @Context UriInfo uriInfo )
+    {
+        try
+        {
+            String timestamp = LocalDateTime.now().format( DateTimeFormatter.ofPattern( "yyyyMMdd-HHmmss" ) );
+            String testArchiveName = "test-archive-" + timestamp;
+
+            File archiveFile = controller.createTestArchive( testArchiveName );
+
+            String message = String.format( "Test archive created successfully: %s.zip", testArchiveName );
+            logger.info( message );
+
+            return Uni.createFrom().item( Response.ok()
+                                                  .type( MediaType.APPLICATION_JSON )
+                                                  .entity( String.format( "{\"message\":\"%s\",\"archiveName\":\"%s.zip\"}",
+                                                                         message, testArchiveName ) )
+                                                  .build() );
+        }
+        catch ( final IOException e )
+        {
+            final String message = "Failed to create test archive";
+            logger.error( message, e );
+            return fromResponse( message );
+        }
     }
 }
